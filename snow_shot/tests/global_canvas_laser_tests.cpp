@@ -25,7 +25,7 @@
 #endif
 
 void require(bool condition, const char* message);
-void mouse(QWidget* widget, QEvent::Type type, QPointF point, Qt::MouseButton button,
+void sendCanvasMouseEvent(QWidget* widget, QEvent::Type type, QPointF point, Qt::MouseButton button,
            Qt::MouseButtons buttons);
 void canvasLaserPointer(QApplication& app);
 #ifdef Q_OS_WIN
@@ -197,8 +197,8 @@ void canvasLaserPointer(QApplication& app) {
     palette->canvasColorSamplingRequested(&picker);
     const QPointF tileCenter(30.0 * canvas->width() / state->output.width(),
                              30.0 * canvas->height() / state->output.height());
-    mouse(canvas, QEvent::MouseButtonPress, tileCenter, Qt::LeftButton, Qt::LeftButton);
-    mouse(canvas, QEvent::MouseButtonRelease, tileCenter, Qt::LeftButton, Qt::NoButton);
+    sendCanvasMouseEvent(canvas, QEvent::MouseButtonPress, tileCenter, Qt::LeftButton, Qt::LeftButton);
+    sendCanvasMouseEvent(canvas, QEvent::MouseButtonRelease, tileCenter, Qt::LeftButton, Qt::NoButton);
     require(picker.value().solidColor.alpha() == 0,
             "annotation sampling excludes the laser overlay");
     state->publish(false);
@@ -206,9 +206,9 @@ void canvasLaserPointer(QApplication& app) {
     require(canvas->grab().toImage() == empty, "an empty effects frame clears every expired tile");
 
     palette->brushRequested();
-    mouse(canvas, QEvent::MouseButtonPress, {100, 100}, Qt::LeftButton, Qt::LeftButton);
-    mouse(canvas, QEvent::MouseMove, {160, 130}, Qt::NoButton, Qt::LeftButton);
-    mouse(canvas, QEvent::MouseButtonRelease, {180, 140}, Qt::LeftButton, Qt::NoButton);
+    sendCanvasMouseEvent(canvas, QEvent::MouseButtonPress, {100, 100}, Qt::LeftButton, Qt::LeftButton);
+    sendCanvasMouseEvent(canvas, QEvent::MouseMove, {160, 130}, Qt::NoButton, Qt::LeftButton);
+    sendCanvasMouseEvent(canvas, QEvent::MouseButtonRelease, {180, 140}, Qt::LeftButton, Qt::NoButton);
     require(laser->isChecked() && state->active && canvas->canvasHistoryState().canUndo,
             "drawing works while the laser is enabled");
     const int startsBeforeClickThrough = state->starts;

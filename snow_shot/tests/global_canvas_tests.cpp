@@ -76,14 +76,14 @@ void require(bool condition, const char* message) {
         std::exit(EXIT_FAILURE);
     }
 }
-void mouse(QWidget* widget, QEvent::Type type, QPointF point, Qt::MouseButton button,
+void sendCanvasMouseEvent(QWidget* widget, QEvent::Type type, QPointF point, Qt::MouseButton button,
            Qt::MouseButtons buttons, Qt::KeyboardModifiers modifiers) {
     QMouseEvent event(type, point, widget->mapToGlobal(point), button, buttons, modifiers);
     QApplication::sendEvent(widget, &event);
 }
-void mouse(QWidget* widget, QEvent::Type type, QPointF point, Qt::MouseButton button,
+void sendCanvasMouseEvent(QWidget* widget, QEvent::Type type, QPointF point, Qt::MouseButton button,
            Qt::MouseButtons buttons) {
-    mouse(widget, type, point, button, buttons, Qt::NoModifier);
+    sendCanvasMouseEvent(widget, type, point, button, buttons, Qt::NoModifier);
 }
 class SignalConnectionProbe : public QObject {
   public:
@@ -138,13 +138,13 @@ void canvasColorSamplingLifecycle(QApplication& app) {
         requireReleased();
 
         begin(picker);
-        mouse(canvas, QEvent::MouseButtonPress, {100, 100}, Qt::LeftButton, Qt::LeftButton);
+        sendCanvasMouseEvent(canvas, QEvent::MouseButtonPress, {100, 100}, Qt::LeftButton, Qt::LeftButton);
         require(picker.value().isSolid() && picker.value().solidColor.alpha() == 0,
                 "successful sampling commits the transparent canvas color");
         requireReleased();
 
         begin(picker);
-        mouse(canvas, QEvent::MouseButtonPress, {100, 100}, Qt::RightButton, Qt::RightButton);
+        sendCanvasMouseEvent(canvas, QEvent::MouseButtonPress, {100, 100}, Qt::RightButton, Qt::RightButton);
         requireReleased();
 
         begin(picker);
@@ -551,9 +551,9 @@ void canvasColorSampling(QApplication& app, QScreen* screen) {
                                                  SnowCanvasShapeStylePropertyStrokeColor,
                                              SnowCanvasShapeKind::Rectangle),
             "set sampling fixture color");
-    mouse(canvas, QEvent::MouseButtonPress, {140, 140}, Qt::LeftButton, Qt::LeftButton);
-    mouse(canvas, QEvent::MouseMove, {240, 240}, Qt::NoButton, Qt::LeftButton);
-    mouse(canvas, QEvent::MouseButtonRelease, {240, 240}, Qt::LeftButton, Qt::NoButton);
+    sendCanvasMouseEvent(canvas, QEvent::MouseButtonPress, {140, 140}, Qt::LeftButton, Qt::LeftButton);
+    sendCanvasMouseEvent(canvas, QEvent::MouseMove, {240, 240}, Qt::NoButton, Qt::LeftButton);
+    sendCanvasMouseEvent(canvas, QEvent::MouseButtonRelease, {240, 240}, Qt::LeftButton, Qt::NoButton);
     app.processEvents();
     adqt::widgets::AdColorPicker* picker = nullptr;
     for (auto* candidate : palette->findChildren<adqt::widgets::AdColorPicker*>()) {
@@ -567,7 +567,7 @@ void canvasColorSampling(QApplication& app, QScreen* screen) {
     auto* samplerButton = qobject_cast<QAbstractButton*>(picker->previewContent());
     require(samplerButton != nullptr, "color picker exposes the canvas eyedropper");
     samplerButton->click();
-    mouse(canvas, QEvent::MouseMove, {190, 190}, Qt::NoButton, Qt::NoButton);
+    sendCanvasMouseEvent(canvas, QEvent::MouseMove, {190, 190}, Qt::NoButton, Qt::NoButton);
     QWidget* preview = nullptr;
     for (QWidget* widget : app.topLevelWidgets()) {
         if (widget->objectName() == QStringLiteral("screenshotCanvasColorSamplerWindow"))
@@ -587,11 +587,11 @@ void canvasColorSampling(QApplication& app, QScreen* screen) {
     }
 #endif
     const QImage paintedPreview = preview->grab().toImage();
-    mouse(canvas, QEvent::MouseMove, {80, 80}, Qt::NoButton, Qt::NoButton);
+    sendCanvasMouseEvent(canvas, QEvent::MouseMove, {80, 80}, Qt::NoButton, Qt::NoButton);
     require(preview->isVisible() && preview->grab().toImage() != paintedPreview,
             "sampling window updates as the pointer crosses canvas colors");
-    mouse(canvas, QEvent::MouseButtonPress, {190, 190}, Qt::LeftButton, Qt::LeftButton);
-    mouse(canvas, QEvent::MouseButtonRelease, {190, 190}, Qt::LeftButton, Qt::NoButton);
+    sendCanvasMouseEvent(canvas, QEvent::MouseButtonPress, {190, 190}, Qt::LeftButton, Qt::LeftButton);
+    sendCanvasMouseEvent(canvas, QEvent::MouseButtonRelease, {190, 190}, Qt::LeftButton, Qt::NoButton);
     require(picker->value().solidColor == color && !preview->isVisible(),
             "eyedropper commits the canvas color and hides its preview");
     adqt::widgets::AdColorPicker tabletPicker;
@@ -614,13 +614,13 @@ void canvasColorSampling(QApplication& app, QScreen* screen) {
             "native tablet color sampling commits and consumes its release without drawing");
     const QColor committed = picker->value().solidColor;
     palette->canvasColorSamplingRequested(picker);
-    mouse(canvas, QEvent::MouseMove, {80, 80}, Qt::NoButton, Qt::NoButton);
-    mouse(canvas, QEvent::MouseButtonPress, {80, 80}, Qt::RightButton, Qt::RightButton);
-    mouse(canvas, QEvent::MouseButtonRelease, {80, 80}, Qt::RightButton, Qt::NoButton);
+    sendCanvasMouseEvent(canvas, QEvent::MouseMove, {80, 80}, Qt::NoButton, Qt::NoButton);
+    sendCanvasMouseEvent(canvas, QEvent::MouseButtonPress, {80, 80}, Qt::RightButton, Qt::RightButton);
+    sendCanvasMouseEvent(canvas, QEvent::MouseButtonRelease, {80, 80}, Qt::RightButton, Qt::NoButton);
     require(!preview->isVisible() && picker->value().solidColor == committed,
             "right-click cancels sampling without changing the color");
     palette->canvasColorSamplingRequested(picker);
-    mouse(canvas, QEvent::MouseMove, {190, 190}, Qt::NoButton, Qt::NoButton);
+    sendCanvasMouseEvent(canvas, QEvent::MouseMove, {190, 190}, Qt::NoButton, Qt::NoButton);
     require(preview->isVisible(), "canvas sampling preview can reopen");
     PhysicalKeyEvent escape(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
     QApplication::sendEvent(canvas, &escape);
@@ -630,21 +630,21 @@ void canvasColorSampling(QApplication& app, QScreen* screen) {
     PhysicalKeyEvent release(QEvent::KeyRelease, Qt::Key_Escape, Qt::NoModifier);
     QApplication::sendEvent(canvas, &release);
     palette->canvasColorSamplingRequested(picker);
-    mouse(canvas, QEvent::MouseMove, {190, 190}, Qt::NoButton, Qt::NoButton);
+    sendCanvasMouseEvent(canvas, QEvent::MouseMove, {190, 190}, Qt::NoButton, Qt::NoButton);
     controller.activate();
     require(!preview->isVisible(), "click-through cancels the sampling preview");
     palette->canvasColorSamplingRequested(picker);
-    mouse(canvas, QEvent::MouseMove, {190, 190}, Qt::NoButton, Qt::NoButton);
+    sendCanvasMouseEvent(canvas, QEvent::MouseMove, {190, 190}, Qt::NoButton, Qt::NoButton);
     require(!preview->isVisible(), "click-through does not start canvas sampling");
     controller.activate();
     auto* temporaryPicker = new adqt::widgets::AdColorPicker(controller.toolbar());
     palette->canvasColorSamplingRequested(temporaryPicker);
-    mouse(canvas, QEvent::MouseMove, {190, 190}, Qt::NoButton, Qt::NoButton);
+    sendCanvasMouseEvent(canvas, QEvent::MouseMove, {190, 190}, Qt::NoButton, Qt::NoButton);
     require(preview->isVisible(), "temporary picker starts sampling");
     delete temporaryPicker;
     require(!preview->isVisible(), "destroying the target cancels the sampling preview");
     palette->canvasColorSamplingRequested(picker);
-    mouse(canvas, QEvent::MouseMove, {190, 190}, Qt::NoButton, Qt::NoButton);
+    sendCanvasMouseEvent(canvas, QEvent::MouseMove, {190, 190}, Qt::NoButton, Qt::NoButton);
     controller.shutdown();
     for (QWidget* widget : app.topLevelWidgets())
         require(widget->objectName() != QStringLiteral("screenshotCanvasColorSamplerWindow"),
@@ -693,9 +693,9 @@ void canvasNavigation(QApplication& app) {
                        zoomed.map(anchor) + QPointF(0, -17)),
             "Ctrl Shift precise wheel pans vertically without changing zoom");
     zoomed = canvas->canvasToViewTransform();
-    mouse(canvas, QEvent::MouseButtonPress, pointer, Qt::MiddleButton, Qt::MiddleButton);
-    mouse(canvas, QEvent::MouseMove, pointer + QPointF(23, 31), Qt::NoButton, Qt::MiddleButton);
-    mouse(canvas, QEvent::MouseButtonRelease, pointer + QPointF(29, 37), Qt::MiddleButton,
+    sendCanvasMouseEvent(canvas, QEvent::MouseButtonPress, pointer, Qt::MiddleButton, Qt::MiddleButton);
+    sendCanvasMouseEvent(canvas, QEvent::MouseMove, pointer + QPointF(23, 31), Qt::NoButton, Qt::MiddleButton);
+    sendCanvasMouseEvent(canvas, QEvent::MouseButtonRelease, pointer + QPointF(29, 37), Qt::MiddleButton,
           Qt::NoButton);
     require(closePoint(canvas->canvasToViewTransform().map(anchor),
                        zoomed.map(anchor) + QPointF(29, 37)) &&
@@ -708,15 +708,15 @@ void canvasNavigation(QApplication& app) {
     require(closePoint(canvas->canvasToViewTransform().map(anchor), zoomed.map(anchor)) &&
                 qAbs(canvas->canvasToViewTransform().m11() - zoomed.m11()) < 0.001,
             "resize preserves pan and zoom");
-    mouse(canvas, QEvent::MouseButtonPress, pointer, Qt::MiddleButton, Qt::MiddleButton);
+    sendCanvasMouseEvent(canvas, QEvent::MouseButtonPress, pointer, Qt::MiddleButton, Qt::MiddleButton);
     controller.activate();
     zoomed = canvas->canvasToViewTransform();
     wheel(Qt::ControlModifier, QPoint(0, 120));
-    mouse(canvas, QEvent::MouseMove, pointer + QPointF(50, 50), Qt::NoButton, Qt::MiddleButton);
+    sendCanvasMouseEvent(canvas, QEvent::MouseMove, pointer + QPointF(50, 50), Qt::NoButton, Qt::MiddleButton);
     require(canvas->canvasToViewTransform() == zoomed,
             "click-through disables navigation and cancels dragging");
     controller.activate();
-    mouse(canvas, QEvent::MouseMove, pointer + QPointF(60, 60), Qt::NoButton, Qt::NoButton);
+    sendCanvasMouseEvent(canvas, QEvent::MouseMove, pointer + QPointF(60, 60), Qt::NoButton, Qt::NoButton);
     require(canvas->canvasToViewTransform() == zoomed, "restoring input does not resume old drag");
     controller.shutdown();
 }
@@ -728,13 +728,13 @@ void textEscapePreservesAnnotations(QApplication& app) {
     app.processEvents();
     auto* canvas = controller.canvas();
     canvas->setCanvasTool(SnowCanvasTool::FreeDraw);
-    mouse(canvas, QEvent::MouseButtonPress, {100, 100}, Qt::LeftButton, Qt::LeftButton);
-    mouse(canvas, QEvent::MouseMove, {180, 140}, Qt::NoButton, Qt::LeftButton);
-    mouse(canvas, QEvent::MouseButtonRelease, {180, 140}, Qt::LeftButton, Qt::NoButton);
+    sendCanvasMouseEvent(canvas, QEvent::MouseButtonPress, {100, 100}, Qt::LeftButton, Qt::LeftButton);
+    sendCanvasMouseEvent(canvas, QEvent::MouseMove, {180, 140}, Qt::NoButton, Qt::LeftButton);
+    sendCanvasMouseEvent(canvas, QEvent::MouseButtonRelease, {180, 140}, Qt::LeftButton, Qt::NoButton);
     require(canvas->canvasHistoryState().canUndo, "create annotation before text editing");
     canvas->setCanvasTool(SnowCanvasTool::Text);
-    mouse(canvas, QEvent::MouseButtonPress, {220, 180}, Qt::LeftButton, Qt::LeftButton);
-    mouse(canvas, QEvent::MouseButtonRelease, {220, 180}, Qt::LeftButton, Qt::NoButton);
+    sendCanvasMouseEvent(canvas, QEvent::MouseButtonPress, {220, 180}, Qt::LeftButton, Qt::LeftButton);
+    sendCanvasMouseEvent(canvas, QEvent::MouseButtonRelease, {220, 180}, Qt::LeftButton, Qt::NoButton);
     require(canvas->hasActiveTextEditing(), "begin global canvas text draft");
     QKeyEvent text(QEvent::KeyPress, Qt::Key_A, Qt::NoModifier, QStringLiteral("a"));
     QApplication::sendEvent(canvas, &text);
@@ -918,12 +918,12 @@ void templateInsertionAfterNavigation(QApplication& app) {
     sourceCanvas.show();
     app.processEvents();
     sourceCanvas.setCanvasTool(SnowCanvasTool::Shape);
-    mouse(&sourceCanvas, QEvent::MouseButtonPress, {100, 100}, Qt::LeftButton, Qt::LeftButton);
-    mouse(&sourceCanvas, QEvent::MouseMove, {180, 140}, Qt::NoButton, Qt::LeftButton);
-    mouse(&sourceCanvas, QEvent::MouseButtonRelease, {180, 140}, Qt::LeftButton, Qt::NoButton);
+    sendCanvasMouseEvent(&sourceCanvas, QEvent::MouseButtonPress, {100, 100}, Qt::LeftButton, Qt::LeftButton);
+    sendCanvasMouseEvent(&sourceCanvas, QEvent::MouseMove, {180, 140}, Qt::NoButton, Qt::LeftButton);
+    sendCanvasMouseEvent(&sourceCanvas, QEvent::MouseButtonRelease, {180, 140}, Qt::LeftButton, Qt::NoButton);
     sourceCanvas.setCanvasTool(SnowCanvasTool::Select);
-    mouse(&sourceCanvas, QEvent::MouseButtonPress, {140, 100}, Qt::LeftButton, Qt::LeftButton);
-    mouse(&sourceCanvas, QEvent::MouseButtonRelease, {140, 100}, Qt::LeftButton, Qt::NoButton);
+    sendCanvasMouseEvent(&sourceCanvas, QEvent::MouseButtonPress, {140, 100}, Qt::LeftButton, Qt::LeftButton);
+    sendCanvasMouseEvent(&sourceCanvas, QEvent::MouseButtonRelease, {140, 100}, Qt::LeftButton, Qt::NoButton);
     const QByteArray payload = source.serializeSelectedDrawTemplate();
     require(!payload.isEmpty(), "serialize a real drawing template");
     const storage::DrawTemplateSettings settings;
@@ -1160,8 +1160,8 @@ void canvasQuickSelectionSettings(QApplication& app) {
         const auto clickStroke = [&]() {
             require(canvas->resetEditingState() && canvas->setCanvasTool(SnowCanvasTool::FreeDraw),
                     "restart pen creation without a selection");
-            mouse(canvas, QEvent::MouseButtonPress, {120, 100}, Qt::LeftButton, Qt::LeftButton);
-            mouse(canvas, QEvent::MouseButtonRelease, {120, 100}, Qt::LeftButton, Qt::NoButton);
+            sendCanvasMouseEvent(canvas, QEvent::MouseButtonPress, {120, 100}, Qt::LeftButton, Qt::LeftButton);
+            sendCanvasMouseEvent(canvas, QEvent::MouseButtonRelease, {120, 100}, Qt::LeftButton, Qt::NoButton);
         };
         clickStroke();
         require(canvas->canvasStyleToolbarState().source ==
@@ -1179,17 +1179,17 @@ void canvasQuickSelectionSettings(QApplication& app) {
                 "enabled left quick selection selects the existing pen stroke");
         require(canvas->resetEditingState() && canvas->setCanvasTool(SnowCanvasTool::Shape),
                 "activate shape fixture");
-        mouse(canvas, QEvent::MouseButtonPress, {60, 170}, Qt::LeftButton, Qt::LeftButton);
-        mouse(canvas, QEvent::MouseMove, {180, 230}, Qt::NoButton, Qt::LeftButton);
-        mouse(canvas, QEvent::MouseButtonRelease, {180, 230}, Qt::LeftButton, Qt::NoButton);
+        sendCanvasMouseEvent(canvas, QEvent::MouseButtonPress, {60, 170}, Qt::LeftButton, Qt::LeftButton);
+        sendCanvasMouseEvent(canvas, QEvent::MouseMove, {180, 230}, Qt::NoButton, Qt::LeftButton);
+        sendCanvasMouseEvent(canvas, QEvent::MouseButtonRelease, {180, 230}, Qt::LeftButton, Qt::NoButton);
         require(canvas->resetEditingState() && canvas->setCanvasTool(SnowCanvasTool::Shape),
                 "clear shape fixture selection");
         require(!canvas->hasQuickSelectionTargetAt({120, 170}, Qt::LeftButton) &&
                     canvas->hasQuickSelectionTargetAt({120, 170}, Qt::RightButton),
                 "shape exclusions disable left selection while retaining right selection");
         require(settings.setQuickSelectionDisabledTools({}), "clear live exclusions");
-        mouse(canvas, QEvent::MouseButtonPress, {120, 170}, Qt::LeftButton, Qt::LeftButton);
-        mouse(canvas, QEvent::MouseButtonRelease, {120, 170}, Qt::LeftButton, Qt::NoButton);
+        sendCanvasMouseEvent(canvas, QEvent::MouseButtonPress, {120, 170}, Qt::LeftButton, Qt::LeftButton);
+        sendCanvasMouseEvent(canvas, QEvent::MouseButtonRelease, {120, 170}, Qt::LeftButton, Qt::NoButton);
         require(canvas->canvasStyleToolbarState().source ==
                     SnowCanvasStyleToolbarSource::SelectedRectangle,
                 "clearing exclusions immediately restores shape quick selection");
@@ -1511,9 +1511,9 @@ int main(int argc, char** argv) {
                 "quick annotation defaults to a straight indented end arrow at half scale");
         require(!window->testAttribute(Qt::WA_TransparentForMouseEvents),
                 "armed canvas receives the next gesture");
-        mouse(canvas, QEvent::MouseButtonPress, {30, 30}, Qt::LeftButton, Qt::LeftButton);
-        mouse(canvas, QEvent::MouseMove, {120, 100}, Qt::NoButton, Qt::LeftButton);
-        mouse(canvas, QEvent::MouseButtonRelease, {120, 100}, Qt::LeftButton, Qt::NoButton);
+        sendCanvasMouseEvent(canvas, QEvent::MouseButtonPress, {30, 30}, Qt::LeftButton, Qt::LeftButton);
+        sendCanvasMouseEvent(canvas, QEvent::MouseMove, {120, 100}, Qt::NoButton, Qt::LeftButton);
+        sendCanvasMouseEvent(canvas, QEvent::MouseButtonRelease, {120, 100}, Qt::LeftButton, Qt::NoButton);
         require(window->testAttribute(Qt::WA_TransparentForMouseEvents),
                 "mouse release immediately restores click-through");
         require(window->isVisible() && !canvas->canvasHistoryState().canUndo,
@@ -1581,9 +1581,9 @@ int main(int argc, char** argv) {
         require(rainbowButton->isChecked() && !randomButton->isChecked(),
                 "rainbow selection restores the multicolor mode");
         now = 1000;
-        mouse(canvas, QEvent::MouseButtonPress, {40, 40}, Qt::LeftButton, Qt::LeftButton);
-        mouse(canvas, QEvent::MouseMove, {140, 120}, Qt::NoButton, Qt::LeftButton);
-        mouse(canvas, QEvent::MouseButtonRelease, {140, 120}, Qt::LeftButton, Qt::NoButton);
+        sendCanvasMouseEvent(canvas, QEvent::MouseButtonPress, {40, 40}, Qt::LeftButton, Qt::LeftButton);
+        sendCanvasMouseEvent(canvas, QEvent::MouseMove, {140, 120}, Qt::NoButton, Qt::LeftButton);
+        sendCanvasMouseEvent(canvas, QEvent::MouseButtonRelease, {140, 120}, Qt::LeftButton, Qt::NoButton);
         require(!toolbar->isVisible() && window->testAttribute(Qt::WA_TransparentForMouseEvents),
                 "one completed mark hides the toolbar and restores click-through");
         auto* timer = window->findChild<QTimer*>(QStringLiteral("quickAnnotationFadeTimer"));
@@ -1632,9 +1632,9 @@ int main(int argc, char** argv) {
                         QColor(QStringLiteral("#1890ff")) &&
                     canvas->canvasStyleToolbarState().shapeStyle.strokeWidth == 7,
                 "configured color and width apply to brush");
-        mouse(canvas, QEvent::MouseButtonPress, {30, 30}, Qt::LeftButton, Qt::LeftButton);
-        mouse(canvas, QEvent::MouseMove, {120, 100}, Qt::NoButton, Qt::LeftButton);
-        mouse(canvas, QEvent::MouseButtonRelease, {120, 100}, Qt::LeftButton, Qt::NoButton);
+        sendCanvasMouseEvent(canvas, QEvent::MouseButtonPress, {30, 30}, Qt::LeftButton, Qt::LeftButton);
+        sendCanvasMouseEvent(canvas, QEvent::MouseMove, {120, 100}, Qt::NoButton, Qt::LeftButton);
+        sendCanvasMouseEvent(canvas, QEvent::MouseButtonRelease, {120, 100}, Qt::LeftButton, Qt::NoButton);
         now = 5200;
         require(QMetaObject::invokeMethod(timer, "timeout", Qt::DirectConnection) &&
                     window->isVisible(),
@@ -1659,9 +1659,9 @@ int main(int argc, char** argv) {
         keep->setChecked(true);
         require(!undo->isHidden() && !redo->isHidden() && !undo->isEnabled() && !redo->isEnabled(),
                 "persistent mode displays history actions without an empty history");
-        mouse(canvas, QEvent::MouseButtonPress, {30, 30}, Qt::LeftButton, Qt::LeftButton);
-        mouse(canvas, QEvent::MouseMove, {120, 100}, Qt::NoButton, Qt::LeftButton);
-        mouse(canvas, QEvent::MouseButtonRelease, {120, 100}, Qt::LeftButton, Qt::NoButton);
+        sendCanvasMouseEvent(canvas, QEvent::MouseButtonPress, {30, 30}, Qt::LeftButton, Qt::LeftButton);
+        sendCanvasMouseEvent(canvas, QEvent::MouseMove, {120, 100}, Qt::NoButton, Qt::LeftButton);
+        sendCanvasMouseEvent(canvas, QEvent::MouseButtonRelease, {120, 100}, Qt::LeftButton, Qt::NoButton);
         require(toolbar->isVisible() && window->isVisible() &&
                     !window->testAttribute(Qt::WA_TransparentForMouseEvents),
                 "persistent mode retains the toolbar and remains ready for another mark");
@@ -1690,9 +1690,9 @@ int main(int argc, char** argv) {
         require(toolbar->isVisible() && !window->testAttribute(Qt::WA_TransparentForMouseEvents) &&
                     undo->isHidden() && redo->isHidden(),
                 "keep drawing with fading survives releasing the hold and hides history");
-        mouse(canvas, QEvent::MouseButtonPress, {30, 30}, Qt::LeftButton, Qt::LeftButton);
-        mouse(canvas, QEvent::MouseMove, {120, 100}, Qt::NoButton, Qt::LeftButton);
-        mouse(canvas, QEvent::MouseButtonRelease, {120, 100}, Qt::LeftButton, Qt::NoButton);
+        sendCanvasMouseEvent(canvas, QEvent::MouseButtonPress, {30, 30}, Qt::LeftButton, Qt::LeftButton);
+        sendCanvasMouseEvent(canvas, QEvent::MouseMove, {120, 100}, Qt::NoButton, Qt::LeftButton);
+        sendCanvasMouseEvent(canvas, QEvent::MouseButtonRelease, {120, 100}, Qt::LeftButton, Qt::NoButton);
         now += 6000;
         require(QMetaObject::invokeMethod(timer, "timeout", Qt::DirectConnection) &&
                     toolbar->isVisible() && !timer->isActive(),
@@ -1702,10 +1702,10 @@ int main(int argc, char** argv) {
         controller.beginHold();
         keep->setChecked(false);
         const auto heldModifiers = Qt::ShiftModifier | Qt::AltModifier;
-        mouse(canvas, QEvent::MouseButtonPress, {30, 30}, Qt::LeftButton, Qt::LeftButton,
+        sendCanvasMouseEvent(canvas, QEvent::MouseButtonPress, {30, 30}, Qt::LeftButton, Qt::LeftButton,
               heldModifiers);
-        mouse(canvas, QEvent::MouseMove, {150, 90}, Qt::NoButton, Qt::LeftButton, heldModifiers);
-        mouse(canvas, QEvent::MouseButtonRelease, {150, 90}, Qt::LeftButton, Qt::NoButton,
+        sendCanvasMouseEvent(canvas, QEvent::MouseMove, {150, 90}, Qt::NoButton, Qt::LeftButton, heldModifiers);
+        sendCanvasMouseEvent(canvas, QEvent::MouseButtonRelease, {150, 90}, Qt::LeftButton, Qt::NoButton,
               heldModifiers);
         require(toolbar->isVisible() && !window->testAttribute(Qt::WA_TransparentForMouseEvents),
                 "while held, the toolbar remains visible and another gesture remains available");
@@ -1754,9 +1754,9 @@ int main(int argc, char** argv) {
         auto* failedCanvas =
             failedWindow->findChild<SnowCanvasWidget*>(QStringLiteral("quickAnnotationCanvas"));
         require(failedCanvas != nullptr, "failure fixture has a canvas");
-        mouse(failedCanvas, QEvent::MouseButtonPress, {30, 30}, Qt::LeftButton, Qt::LeftButton);
-        mouse(failedCanvas, QEvent::MouseMove, {120, 100}, Qt::NoButton, Qt::LeftButton);
-        mouse(failedCanvas, QEvent::MouseButtonRelease, {120, 100}, Qt::LeftButton, Qt::NoButton);
+        sendCanvasMouseEvent(failedCanvas, QEvent::MouseButtonPress, {30, 30}, Qt::LeftButton, Qt::LeftButton);
+        sendCanvasMouseEvent(failedCanvas, QEvent::MouseMove, {120, 100}, Qt::NoButton, Qt::LeftButton);
+        sendCanvasMouseEvent(failedCanvas, QEvent::MouseButtonRelease, {120, 100}, Qt::LeftButton, Qt::NoButton);
         require(!failedWindow->isVisible() && errors == 1,
                 "failed click-through exits held mode, hides the blocker and reports an error");
         controller.beginHold();
@@ -1767,9 +1767,9 @@ int main(int argc, char** argv) {
         shapeGroup->button(2)->click();
         require(canvas->canvasStyleToolbarState().shapeStyle.shape == SnowCanvasRectangleShape::Diamond,
                 "diamond selection updates the canvas");
-        mouse(canvas, QEvent::MouseButtonPress, {30, 30}, Qt::LeftButton, Qt::LeftButton);
-        mouse(canvas, QEvent::MouseMove, {120, 100}, Qt::NoButton, Qt::LeftButton);
-        mouse(canvas, QEvent::MouseButtonRelease, {120, 100}, Qt::LeftButton, Qt::NoButton);
+        sendCanvasMouseEvent(canvas, QEvent::MouseButtonPress, {30, 30}, Qt::LeftButton, Qt::LeftButton);
+        sendCanvasMouseEvent(canvas, QEvent::MouseMove, {120, 100}, Qt::NoButton, Qt::LeftButton);
+        sendCanvasMouseEvent(canvas, QEvent::MouseButtonRelease, {120, 100}, Qt::LeftButton, Qt::NoButton);
         require(canvas->canvasStyleToolbarState().shapeStyle.shape == SnowCanvasRectangleShape::Diamond,
                 "diamond selection survives a completed gesture");
         shapeSelector = toolbar->findChild<QWidget*>(QStringLiteral("screenshotShapeButtonGroup"));
@@ -1786,9 +1786,9 @@ int main(int argc, char** argv) {
         QApplication::sendEvent(radius, &radiusWheel);
         const auto selectedRadius = canvas->canvasStyleToolbarState().shapeStyle.cornerRadii.topLeft;
         require(selectedRadius != previousRadius, "scroll changes the corner radius");
-        mouse(canvas, QEvent::MouseButtonPress, {30, 30}, Qt::LeftButton, Qt::LeftButton);
-        mouse(canvas, QEvent::MouseMove, {120, 100}, Qt::NoButton, Qt::LeftButton);
-        mouse(canvas, QEvent::MouseButtonRelease, {120, 100}, Qt::LeftButton, Qt::NoButton);
+        sendCanvasMouseEvent(canvas, QEvent::MouseButtonPress, {30, 30}, Qt::LeftButton, Qt::LeftButton);
+        sendCanvasMouseEvent(canvas, QEvent::MouseMove, {120, 100}, Qt::NoButton, Qt::LeftButton);
+        sendCanvasMouseEvent(canvas, QEvent::MouseButtonRelease, {120, 100}, Qt::LeftButton, Qt::NoButton);
         require(canvas->canvasStyleToolbarState().shapeStyle.cornerRadii.topLeft == selectedRadius,
                 "corner radius survives a completed gesture");
         floating->palette()->arrowRequested();
@@ -1798,9 +1798,9 @@ int main(int argc, char** argv) {
                     arrowGroup->button(2),
                 "quick annotation offers straight and elbow arrows but not editable curves");
         arrowGroup->button(2)->click();
-        mouse(canvas, QEvent::MouseButtonPress, {30, 30}, Qt::LeftButton, Qt::LeftButton);
-        mouse(canvas, QEvent::MouseMove, {120, 100}, Qt::NoButton, Qt::LeftButton);
-        mouse(canvas, QEvent::MouseButtonRelease, {120, 100}, Qt::LeftButton, Qt::NoButton);
+        sendCanvasMouseEvent(canvas, QEvent::MouseButtonPress, {30, 30}, Qt::LeftButton, Qt::LeftButton);
+        sendCanvasMouseEvent(canvas, QEvent::MouseMove, {120, 100}, Qt::NoButton, Qt::LeftButton);
+        sendCanvasMouseEvent(canvas, QEvent::MouseButtonRelease, {120, 100}, Qt::LeftButton, Qt::NoButton);
         require(canvas->canvasStyleToolbarState().shapeStyle.arrowType == SnowCanvasArrowType::Elbow,
                 "arrow type survives a completed gesture");
         auto styleFixture = presentation::screenshotCanvasStyleDefaults();
@@ -1882,9 +1882,9 @@ int main(int argc, char** argv) {
             require(secondaryCanvas && primaryCanvas && pin, "cross-screen controls available");
             pin->setChecked(true);
             for (auto* target : {primaryCanvas, secondaryCanvas, primaryCanvas}) {
-                mouse(target, QEvent::MouseButtonPress, {30, 30}, Qt::LeftButton, Qt::LeftButton);
-                mouse(target, QEvent::MouseMove, {120, 100}, Qt::NoButton, Qt::LeftButton);
-                mouse(target, QEvent::MouseButtonRelease, {120, 100}, Qt::LeftButton, Qt::NoButton);
+                sendCanvasMouseEvent(target, QEvent::MouseButtonPress, {30, 30}, Qt::LeftButton, Qt::LeftButton);
+                sendCanvasMouseEvent(target, QEvent::MouseMove, {120, 100}, Qt::NoButton, Qt::LeftButton);
+                sendCanvasMouseEvent(target, QEvent::MouseButtonRelease, {120, 100}, Qt::LeftButton, Qt::NoButton);
                 require(!primaryOverlay->testAttribute(Qt::WA_TransparentForMouseEvents) &&
                             !secondaryOverlay->testAttribute(Qt::WA_TransparentForMouseEvents),
                         "cross-screen session stays armed after each gesture");
@@ -2156,9 +2156,9 @@ int main(int argc, char** argv) {
     require(palette->stepStrokeWidth(1) &&
                 canvas->canvasStyleToolbarState().shapeStyle.strokeWidth > widthBefore,
             "toolbar style edits reach the canvas");
-    mouse(canvas, QEvent::MouseButtonPress, QPointF(100, 100), Qt::LeftButton, Qt::LeftButton);
-    mouse(canvas, QEvent::MouseMove, QPointF(180, 140), Qt::NoButton, Qt::LeftButton);
-    mouse(canvas, QEvent::MouseButtonRelease, QPointF(200, 160), Qt::LeftButton, Qt::NoButton);
+    sendCanvasMouseEvent(canvas, QEvent::MouseButtonPress, QPointF(100, 100), Qt::LeftButton, Qt::LeftButton);
+    sendCanvasMouseEvent(canvas, QEvent::MouseMove, QPointF(180, 140), Qt::NoButton, Qt::LeftButton);
+    sendCanvasMouseEvent(canvas, QEvent::MouseButtonRelease, QPointF(200, 160), Qt::LeftButton, Qt::NoButton);
     require(canvas->canvasHistoryState().canUndo, "drawing commits a stroke");
     const QPoint beforeToggle = toolbar->contentPosition();
     toggle->click();
@@ -2190,9 +2190,9 @@ int main(int argc, char** argv) {
     require(canvas->canvasHistoryState().canUndo, "redo available");
     palette->rectangleFilterRequested();
     require(canvas->canvasTool() == SnowCanvasTool::RectangleFilter, "filter tool reaches canvas");
-    mouse(canvas, QEvent::MouseButtonPress, QPointF(500, 300), Qt::LeftButton, Qt::LeftButton);
-    mouse(canvas, QEvent::MouseMove, QPointF(600, 400), Qt::NoButton, Qt::LeftButton);
-    mouse(canvas, QEvent::MouseButtonRelease, QPointF(600, 400), Qt::LeftButton, Qt::NoButton);
+    sendCanvasMouseEvent(canvas, QEvent::MouseButtonPress, QPointF(500, 300), Qt::LeftButton, Qt::LeftButton);
+    sendCanvasMouseEvent(canvas, QEvent::MouseMove, QPointF(600, 400), Qt::NoButton, Qt::LeftButton);
+    sendCanvasMouseEvent(canvas, QEvent::MouseButtonRelease, QPointF(600, 400), Qt::LeftButton, Qt::NoButton);
     const QImage filtered = canvas->grab().toImage();
     const QPoint sample = (QPointF(550, 350) * canvas->devicePixelRatioF()).toPoint();
     require(filtered.pixelColor(sample).alpha() <= 2,
