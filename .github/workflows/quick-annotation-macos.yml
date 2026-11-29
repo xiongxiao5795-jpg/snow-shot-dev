@@ -128,6 +128,8 @@ jobs:
         run: |
           ctest --preset test-snow-shot-macos-arm64-debug --output-on-failure -R '^snow-shot-(quick-annotation|quick-annotation-state|quick-annotation-options|quick-annotation-settings|global-canvas-platform|global-shortcut-manager|capture-worker|app-permissions|settings-catalog|configuration-schema|diagnostics-export)-tests$'
       - name: Verify macOS screenshot window filtering and fork installer
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "15.0"
         run: |
           cargo test --locked --manifest-path snow-crates/Cargo.toml -p snow-macos --lib display_enumeration_skips_offscreen_windows
           cargo test --locked --manifest-path snow-crates/Cargo.toml -p snow-macos --lib display_refresh_and_snapshots_only_need_visible_windows_without_exclusions
